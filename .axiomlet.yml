@@ -1,0 +1,73 @@
+# Conservative built-in policy for Dictionary-app.
+# Built-in rules only. No baseline, packs, or plugins.
+# required-tests is omitted: only scaffold ExampleUnitTest and
+# ExampleInstrumentedTest exist, so the rule would fail current sources.
+# naming-conventions PascalCase is omitted: homepage.java and
+# favoriteActivity.java do not match that style.
+version: 1
+
+rules:
+  # Data helpers stay isolated from Android UI and the copy service.
+  # Same-package Java uses do not write import statements, so the Java
+  # analyzer currently sees no local edges. These layers still apply to
+  # explicit import statements in later changes.
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: data
+          paths:
+            - "dictionarytry/app/src/main/java/**/DatabaseAccess.java"
+            - "dictionarytry/app/src/main/java/**/DatabaseOpenHelper.java"
+          mayImport:
+            - data
+        - name: app
+          paths:
+            - "dictionarytry/app/src/main/java/**/CopyService.java"
+            - "dictionarytry/app/src/main/java/**/Helper.java"
+            - "dictionarytry/app/src/main/java/**/History.java"
+            - "dictionarytry/app/src/main/java/**/MainActivity.java"
+            - "dictionarytry/app/src/main/java/**/Wotd.java"
+            - "dictionarytry/app/src/main/java/**/favoriteActivity.java"
+            - "dictionarytry/app/src/main/java/**/homepage.java"
+          mayImport:
+            - app
+            - data
+        - name: tests
+          paths:
+            - "dictionarytry/app/src/test/**"
+            - "dictionarytry/app/src/androidTest/**"
+          mayImport:
+            - tests
+            - app
+            - data
+
+  no-circular-dependencies:
+    severity: error
+    options:
+      ignoreTypeOnly: true
+
+  # Offline dictionary. These network and analytics packages are absent
+  # from current Java imports. Literal names also match subpath imports.
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - com.google.firebase
+        - com.google.android.gms
+        - okhttp3
+        - retrofit2
+        - com.squareup.okhttp
+        - com.facebook
+        - com.crashlytics
+
+  # Warn when the bundled dictionary, manifest, or Gradle wrapper changes.
+  protected-paths:
+    severity: warning
+    options:
+      paths:
+        - dictionarytry/app/src/main/assets/databases/words.sqlite
+        - dictionarytry/app/src/main/AndroidManifest.xml
+        - dictionarytry/gradle/wrapper/**
+        - dictionarytry/gradlew
+        - dictionarytry/gradlew.bat
